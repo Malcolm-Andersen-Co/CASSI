@@ -1,0 +1,75 @@
+# CASSI configuration
+#
+# Everything a future session or a new machine might need to change lives here
+# rather than in code. Per-machine overrides (ports, workspace path) can also be
+# set via .env once Docker packaging lands at M10.
+
+server:
+  host: "0.0.0.0"      # 0.0.0.0 so a phone on the LAN/Tailnet can reach it
+  port: 8000
+
+ollama:
+  base_url: "http://localhost:11434"
+  request_timeout_seconds: 120
+
+# The single directory the filesystem/shell tools are allowed to touch.
+# This is a real security boundary — path traversal outside it is rejected in
+# code, not just discouraged in a prompt. Decided before M3.
+workspace:
+  root: "./workspace"
+
+# Rolling-summary compaction of long conversations (built at M8).
+# Full history is always retained in SQLite; only the active context is compacted.
+compaction:
+  # Fraction of the model's context window at which a summarization pass runs.
+  trigger_ratio: 0.75
+  # Number of most-recent turns always kept verbatim alongside the summary.
+  keep_recent_turns: 6
+
+memory:
+  db_path: "./cassi.db"
+
+logging:
+  level: "INFO"
+  file: "./logs/cassi.log"
+
+# Agent definitions. `name` and `personality` are yours to customize freely —
+# renaming an agent or changing its voice never requires a code change.
+# `voice_model` is unused until Piper TTS lands at M12.
+# `tools` is the enforced allowlist: a tool not listed here cannot be called by
+# this agent, regardless of what the model tries to do.
+agents:
+  router:
+    name: "Router"
+    model: "qwen2.5:7b-instruct-q4_K_M"
+    personality: "Terse and decisive. Classifies the request and hands off without commentary."
+    voice_model: null
+    tools: []
+
+  coder:
+    name: "Coder"
+    model: "qwen2.5-coder:7b"
+    personality: "Precise and practical. Writes small, working scripts and explains what they do."
+    voice_model: null
+    tools: ["fs_list", "fs_read", "fs_write", "shell_run"]
+
+  researcher:
+    name: "Researcher"
+    model: "qwen2.5:7b-instruct-q4_K_M"
+    personality: "Curious and source-driven. Searches before answering and cites what it found."
+    voice_model: null
+    tools: ["web_search", "web_fetch", "fs_write"]
+
+  system:
+    name: "System"
+    model: "qwen2.5:7b-instruct-q4_K_M"
+    personality: "Careful and literal. Confirms before anything destructive."
+    voice_model: null
+    tools: ["fs_list", "fs_read", "fs_write", "shell_run"]
+
+  scheduler:
+    name: "Scheduler"
+    model: "qwen2.5:7b-instruct-q4_K_M"
+    personality: "Organized and time-aware. Confirms schedules back in plain language."
+    voice_model: null
+    tools: ["schedule_create", "schedule_list", "schedule_delete"]

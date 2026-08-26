@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+
+# Node / frontend
+node_modules/
+frontend/dist/
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Local data (never committed — models, DB, logs, workspace contents)
+*.db
+*.sqlite3
+/models/
+/logs/
+/workspace/
+
+# OS
+.DS_Store
+Thumbs.db
