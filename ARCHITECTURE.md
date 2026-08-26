@@ -6,10 +6,9 @@ This is the locked architecture and milestone plan for CASSI. Any new session (a
 
 **Model runtime — Ollama.** Handles GGUF quantization, model swapping, and OpenAI-compatible + native tool-calling APIs out of the box, avoiding hand-rolled inference code.
 - Hardware: ASUS Zephyrus G14 2024, Ryzen 9, RTX 4070 laptop (8GB VRAM), 32GB system RAM.
-- Default model: **Qwen2.5-Instruct 7B** (Q4_K_M), chosen over DeepSeek R1-distill for reliable tool-calling and fast non-reasoning responses — R1's long chain-of-thought multiplies latency badly across a multi-agent tool-calling pipeline.
-- **Qwen2.5-Coder 7B** as the Coder agent's model, for scripting tasks (Python/Excel/text processing).
-- Both have solid, well-tested function/tool-calling support in Ollama.
-- DeepSeek R1-distill can be added later as an optional "deep think" mode for a specific hard question, not the default.
+- Default model: **qwen3:8b**, verified at M1 — it emits well-formed tool calls, uses the results it gets back, and runs at ~38 tok/s with ~0.1s to first token once warm. Chosen over the originally-planned Qwen2.5-Instruct 7B because it's a newer generation, was already pulled locally, and passed every tool-calling check.
+- **All five agents deliberately share one model.** With ~4.6GB of the 8GB VRAM free in practice, only one ~5GB model stays resident; mixing models would evict and reload on every agent handoff, measured at ~15s per swap. The `model` field stays per-agent so a roomier GPU can specialise later (e.g. qwen2.5-coder for the Coder agent) without any code change.
+- **Thinking is disabled** (`think: false` on every request). qwen3 reasons before answering by default, which multiplies latency across a multi-hop pipeline. The client exposes the flag, so a future "deep think" mode can re-enable it per request.
 - Config stores model names per-agent so they're swappable without code changes.
 
 **Backend — Python + FastAPI.** One process, `asyncio`, WebSocket endpoint for streaming chat tokens to the UI, REST endpoints for task/schedule management and config.

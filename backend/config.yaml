@@ -12,6 +12,10 @@ ollama:
   base_url: "http://localhost:11434"
   request_timeout_seconds: 120
 
+# Self-hosted meta-search for the Researcher agent (stood up at M6).
+searxng:
+  base_url: "http://localhost:8080"
+
 # The single directory the filesystem/shell tools are allowed to touch.
 # This is a real security boundary — path traversal outside it is rejected in
 # code, not just discouraged in a prompt. Decided before M3.
@@ -38,38 +42,44 @@ logging:
 # `voice_model` is unused until Piper TTS lands at M12.
 # `tools` is the enforced allowlist: a tool not listed here cannot be called by
 # this agent, regardless of what the model tries to do.
+#
+# Every agent deliberately shares one model. On 8GB VRAM only a single ~5GB
+# model stays resident, so mixing models would evict and reload on each handoff
+# — measured at ~15s per swap versus ~0.1s to first token when warm. The field
+# stays per-agent so a roomier GPU can specialise later (e.g. qwen2.5-coder for
+# the Coder agent) without touching code.
 agents:
   router:
     name: "Router"
-    model: "qwen2.5:7b-instruct-q4_K_M"
+    model: "qwen3:8b"
     personality: "Terse and decisive. Classifies the request and hands off without commentary."
     voice_model: null
     tools: []
 
   coder:
     name: "Coder"
-    model: "qwen2.5-coder:7b"
+    model: "qwen3:8b"
     personality: "Precise and practical. Writes small, working scripts and explains what they do."
     voice_model: null
     tools: ["fs_list", "fs_read", "fs_write", "shell_run"]
 
   researcher:
     name: "Researcher"
-    model: "qwen2.5:7b-instruct-q4_K_M"
+    model: "qwen3:8b"
     personality: "Curious and source-driven. Searches before answering and cites what it found."
     voice_model: null
     tools: ["web_search", "web_fetch", "fs_write"]
 
   system:
     name: "System"
-    model: "qwen2.5:7b-instruct-q4_K_M"
+    model: "qwen3:8b"
     personality: "Careful and literal. Confirms before anything destructive."
     voice_model: null
     tools: ["fs_list", "fs_read", "fs_write", "shell_run"]
 
   scheduler:
     name: "Scheduler"
-    model: "qwen2.5:7b-instruct-q4_K_M"
+    model: "qwen3:8b"
     personality: "Organized and time-aware. Confirms schedules back in plain language."
     voice_model: null
     tools: ["schedule_create", "schedule_list", "schedule_delete"]
